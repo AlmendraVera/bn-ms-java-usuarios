@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build-test:
@@ -31,3 +32,22 @@ jobs:
           name: bn-usuarios
           path: app.jar
           if-no-files-found: error
+
+      - name: Iniciar sesion en GHCR
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar imagen Docker
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          IMAGE="ghcr.io/bodega-nube-java/bn-ms-java-usuarios"
+
+          docker tag "bn-usuarios:$GITHUB_SHA" "$IMAGE:latest"
+          docker tag "bn-usuarios:$GITHUB_SHA" "$IMAGE:$GITHUB_SHA"
+
+          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_SHA"
